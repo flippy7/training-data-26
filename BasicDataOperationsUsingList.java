@@ -1,19 +1,19 @@
-import java.time.LocalDateTime;
-import java.util.ArrayList;
+import java.time.MonthDay;
+import java.util.Vector;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
 /**
- * Клас BasicDataOperationsUsingList реалізує операції з колекціями типу ArrayList для даних LocalDateTime.
+ * Клас BasicDataOperationsUsingList реалізує операції з колекціями типу Vector для даних MonthDay.
  * 
  * <p>Методи класу:</p>
  * <ul>
  *   <li>{@link #executeDataOperations()} - Виконує комплекс операцій з даними.</li>
- *   <li>{@link #performArraySorting()} - Упорядковує масив елементів LocalDateTime.</li>
- *   <li>{@link #findInArray()} - Здійснює пошук елемента в масиві LocalDateTime.</li>
+ *   <li>{@link #performArraySorting()} - Упорядковує масив елементів MonthDay.</li>
+ *   <li>{@link #findInArray()} - Здійснює пошук елемента в масиві MonthDay.</li>
  *   <li>{@link #locateMinMaxInArray()} - Визначає найменше і найбільше значення в масиві.</li>
- *   <li>{@link #sortList()} - Сортує колекцію List з LocalDateTime.</li>
+ *   <li>{@link #sortList()} - Сортує колекцію List з MonthDay.</li>
  *   <li>{@link #findInList()} - Пошук конкретного значення в списку.</li>
  *   <li>{@link #locateMinMaxInList()} - Пошук мінімального і максимального значення в списку.</li>
  * </ul>
@@ -21,61 +21,61 @@ import java.util.List;
 public class BasicDataOperationsUsingList {
     private boolean listSorted = false;
     private boolean arraySorted = false;
-    private LocalDateTime dateTimeValueToSearch;
-    private LocalDateTime[] dateTimeArray;
-    private List<LocalDateTime> dateTimeList;
+    private MonthDay dateTimeValueToSearch;
+    private MonthDay[] dateTimeArray;
+    private List<MonthDay> dateTimeList;
 
     /**
      * Конструктор, який iнiцiалiзує об'єкт з готовими даними.
      * 
      * @param dateTimeValueToSearch Значення для пошуку
-     * @param dateTimeArray Масив LocalDateTime
+     * @param dateTimeArray Масив MonthDay
      */
-    BasicDataOperationsUsingList(LocalDateTime dateTimeValueToSearch, LocalDateTime[] dateTimeArray) {
+    BasicDataOperationsUsingList(MonthDay dateTimeValueToSearch, MonthDay[] dateTimeArray) {
         this.dateTimeValueToSearch = dateTimeValueToSearch;
         this.dateTimeArray = dateTimeArray.clone();
-        this.dateTimeList = new ArrayList<>(Arrays.asList(dateTimeArray));
+        this.dateTimeList = new Vector<>(Arrays.asList(dateTimeArray));
     }
     
     /**
      * Виконує комплексні операції з структурами даних.
      * 
-     * Метод завантажує масив і список об'єктів LocalDateTime, 
+     * Метод завантажує масив і список об'єктів MonthDay, 
      * здійснює сортування та пошукові операції.
      */
-    public void executeDataOperations(LocalDateTime lower, LocalDateTime upper) {
+    public void executeDataOperations(int month) {
         // спочатку працюємо з колекцією List
         System.out.println("List: до сортування");
-        analyzeCondition(dateTimeList, listSorted, lower, upper);
+        analyzeCondition(dateTimeList, listSorted, month);
         findInList();
         locateMinMaxInList();
         
         sortList();
         System.out.println("List: після сортування");
-        analyzeCondition(dateTimeList, listSorted, lower, upper);
+        analyzeCondition(dateTimeList, listSorted, month);
         
         findInList();
         locateMinMaxInList();
 
         // потім обробляємо масив дати та часу
         System.out.println("Масив: до сортування");
-        analyzeCondition(dateTimeArray, arraySorted, lower, upper);
+        analyzeCondition(dateTimeArray, arraySorted, month);
         findInArray();
         locateMinMaxInArray();
 
         performArraySorting();
         System.out.println("Масив: після сортування");
-        analyzeCondition(dateTimeArray, arraySorted, lower, upper);
+        analyzeCondition(dateTimeArray, arraySorted, month);
         
         findInArray();
         locateMinMaxInArray();
 
-        // зберігаємо до окремого файлу відсортований вміст ArrayList
-        DataFileHandler.writeArrayToFile(dateTimeList.toArray(new LocalDateTime[0]), BasicDataOperations.SORTED_FILE_PREFIX + ".list.data");
+        // зберігаємо до окремого файлу відсортований вміст Vector
+        DataFileHandler.writeArrayToFile(dateTimeList.toArray(new MonthDay[0]), BasicDataOperations.SORTED_FILE_PREFIX + ".list.data");
     }
 
     /**
-     * Упорядковує масив об'єктів LocalDateTime за зростанням.
+     * Упорядковує масив об'єктів MonthDay за зростанням.
      * Фіксує та виводить тривалість операції сортування в наносекундах.
      */
     void performArraySorting() {
@@ -84,7 +84,7 @@ public class BasicDataOperationsUsingList {
         Arrays.sort(dateTimeArray);
         arraySorted = true;
 
-        PerformanceTracker.displayOperationTime(timeStart, "сортування масиву LocalDateTime[]");
+        PerformanceTracker.displayOperationTime(timeStart, "сортування масиву MonthDay[]");
     }
 
     /**
@@ -92,7 +92,7 @@ public class BasicDataOperationsUsingList {
      */
     void findInArray() {
         // назву операції будуємо до заміру, щоб склеювання рядка не потрапило у вимір
-        String operationName = "пошук елемента '" + dateTimeValueToSearch + "' в масивi LocalDateTime[], " + (arraySorted ? "після сортування" : "до сортування");
+        String operationName = "пошук елемента '" + dateTimeValueToSearch + "' в масивi MonthDay[], " + (arraySorted ? "після сортування" : "до сортування");
         long timeStart = System.nanoTime();
 
         int position = -1;
@@ -126,17 +126,17 @@ public class BasicDataOperationsUsingList {
         }
 
         // назву операції будуємо до заміру, щоб склеювання рядка не потрапило у вимір
-        String operationName = "визначення мiнiмальної i максимальної дати в масивi LocalDateTime[], " + (arraySorted ? "після сортування" : "до сортування");
+        String operationName = "визначення мiнiмальної i максимальної дати в масивi MonthDay[], " + (arraySorted ? "після сортування" : "до сортування");
         long timeStart = System.nanoTime();
 
-        LocalDateTime minValue = dateTimeArray[0];
-        LocalDateTime maxValue = dateTimeArray[0];
+        MonthDay minValue = dateTimeArray[0];
+        MonthDay maxValue = dateTimeArray[0];
 
         if (arraySorted) {
             // у відсортованому масиві граничні значення лежать на його кінцях
             maxValue = dateTimeArray[dateTimeArray.length - 1];
         } else {
-            for (LocalDateTime currentDateTime : dateTimeArray) {
+            for (MonthDay currentDateTime : dateTimeArray) {
                 if (currentDateTime.isBefore(minValue)) {
                     minValue = currentDateTime;
                 }
@@ -153,11 +153,11 @@ public class BasicDataOperationsUsingList {
     }
 
     /**
-     * Шукає конкретне значення дати та часу в колекції ArrayList.
+     * Шукає конкретне значення дати та часу в колекції Vector.
      */
     void findInList() {
         // назву операції будуємо до заміру, щоб склеювання рядка не потрапило у вимір
-        String operationName = "пошук елемента '" + dateTimeValueToSearch + "' в ArrayList<LocalDateTime>, " + (listSorted ? "після сортування" : "до сортування");
+        String operationName = "пошук елемента '" + dateTimeValueToSearch + "' в Vector<MonthDay>, " + (listSorted ? "після сортування" : "до сортування");
         long timeStart = System.nanoTime();
 
         int position = -1;
@@ -165,7 +165,7 @@ public class BasicDataOperationsUsingList {
             position = Collections.binarySearch(dateTimeList, dateTimeValueToSearch);
         } else {
             int index = 0;
-            for (LocalDateTime value : dateTimeList) {
+            for (MonthDay value : dateTimeList) {
                 if (value.compareTo(dateTimeValueToSearch) == 0) {
                     position = index;
                     break;
@@ -177,27 +177,27 @@ public class BasicDataOperationsUsingList {
         PerformanceTracker.displayOperationTime(timeStart, operationName);
 
         if (position >= 0) {
-            System.out.println("Елемент '" + dateTimeValueToSearch + "' знайдено в ArrayList за позицією: " + position);
+            System.out.println("Елемент '" + dateTimeValueToSearch + "' знайдено в Vector за позицією: " + position);
         } else {
-            System.out.println("Елемент '" + dateTimeValueToSearch + "' відсутній в ArrayList.");
+            System.out.println("Елемент '" + dateTimeValueToSearch + "' відсутній в Vector.");
         }
     }
 
     /**
-     * Визначає найменше і найбільше значення в колекції ArrayList з датами.
+     * Визначає найменше і найбільше значення в колекції Vector з датами.
      */
     void locateMinMaxInList() {
         if (dateTimeList == null || dateTimeList.isEmpty()) {
-            System.out.println("Колекція ArrayList є пустою або не ініціалізованою.");
+            System.out.println("Колекція Vector є пустою або не ініціалізованою.");
             return;
         }
 
         // назву операції будуємо до заміру, щоб склеювання рядка не потрапило у вимір
-        String operationName = "визначення мiнiмальної i максимальної дати в ArrayList<LocalDateTime>, " + (listSorted ? "після сортування" : "до сортування");
+        String operationName = "визначення мiнiмальної i максимальної дати в Vector<MonthDay>, " + (listSorted ? "після сортування" : "до сортування");
         long timeStart = System.nanoTime();
 
-        LocalDateTime minValue;
-        LocalDateTime maxValue;
+        MonthDay minValue;
+        MonthDay maxValue;
 
         if (listSorted) {
             // у відсортованому списку граничні значення лежать на його кінцях
@@ -215,7 +215,7 @@ public class BasicDataOperationsUsingList {
     }
 
     /**
-     * Упорядковує колекцію List з об'єктами LocalDateTime за зростанням.
+     * Упорядковує колекцію List з об'єктами MonthDay за зростанням.
      * Відстежує та виводить час виконання операції сортування.
      */
     void sortList() {
@@ -224,27 +224,28 @@ public class BasicDataOperationsUsingList {
         Collections.sort(dateTimeList);
         listSorted = true;
 
-        PerformanceTracker.displayOperationTime(timeStart, "сортування ArrayList<LocalDateTime>");
+        PerformanceTracker.displayOperationTime(timeStart, "сортування Vector<MonthDay>");
     }
 
     // BEGIN CONDITION
     /** вибірка даних; sorted=true лише для даних, упорядкованих за зростанням. */
-    public int analyzeCondition(LocalDateTime[] values, boolean sorted, LocalDateTime lower, LocalDateTime upper) {
-        if (lower.isAfter(upper)) throw new IllegalArgumentException("Нижня межа перевищує верхню");
-        String conditionDescription = "значення в інтервалі [" + lower + "; " + upper + "] включно";
+    public int analyzeCondition(MonthDay[] values, boolean sorted, int month) {
+        MonthDay lower = MonthDay.of(month, 1);
+        MonthDay upper = MonthDay.of(month, java.time.Month.of(month).length(true));
+        String conditionDescription = "дати місяця " + month;
         String phase = sorted ? "після сортування" : "до сортування";
         System.out.println("Масив: вибірка даних " + phase + ". Умова: " + conditionDescription);
         // назву операції будуємо до заміру, щоб склеювання рядка не потрапило у вимір
-        String operationName = "вибірка даних: масив LocalDateTime[], " + phase + ", умова: " + conditionDescription;
+        String operationName = "вибірка даних: масив MonthDay[], " + phase + ", умова: " + conditionDescription;
         long timeStart = System.nanoTime();
-        LocalDateTime[] matches = new LocalDateTime[values.length];
+        MonthDay[] matches = new MonthDay[values.length];
         int count = 0;
         int inspected = 0;
         if (!sorted) {
             // Невпорядковані дані: перевіряємо кожне входження.
-            for (LocalDateTime value : values) {
+            for (MonthDay value : values) {
                 inspected++;
-                if (!value.isBefore(lower) && !value.isAfter(upper)) matches[count++] = value;
+                if (value.getMonthValue() == month) matches[count++] = value;
             }
         } else {
             // Етап 1. Бінарним пошуком знаходимо перший елемент, не менший за нижню межу.
@@ -267,7 +268,7 @@ public class BasicDataOperationsUsingList {
             // Етап 2. Від нижньої межі йдемо вправо до першого елемента, більшого за верхню межу.
             // Усі елементи до нього вже >= lower, тому окремо перевіряти нижню межу не треба.
             for (int i = low; i < values.length; i++) {
-                LocalDateTime value = values[i];
+                MonthDay value = values[i];
                 inspected++;
                 // далі всі елементи ще більші, тож решту масиву можна не переглядати
                 if (value.isAfter(upper)) break;
@@ -283,29 +284,30 @@ public class BasicDataOperationsUsingList {
     }
 
     /** вибірка даних; sorted=true лише для даних, упорядкованих за зростанням. */
-    public int analyzeCondition(List<LocalDateTime> values, boolean sorted, LocalDateTime lower, LocalDateTime upper) {
-        if (lower.isAfter(upper)) throw new IllegalArgumentException("Нижня межа перевищує верхню");
-        String conditionDescription = "значення в інтервалі [" + lower + "; " + upper + "] включно";
+    public int analyzeCondition(List<MonthDay> values, boolean sorted, int month) {
+        MonthDay lower = MonthDay.of(month, 1);
+        MonthDay upper = MonthDay.of(month, java.time.Month.of(month).length(true));
+        String conditionDescription = "дати місяця " + month;
         String phase = sorted ? "після сортування" : "до сортування";
         System.out.println("List: вибірка даних " + phase + ". Умова: " + conditionDescription);
         // назву операції будуємо до заміру, щоб склеювання рядка не потрапило у вимір
-        String operationName = "вибірка даних: ArrayList<LocalDateTime>, " + phase + ", умова: " + conditionDescription;
+        String operationName = "вибірка даних: Vector<MonthDay>, " + phase + ", умова: " + conditionDescription;
         long timeStart = System.nanoTime();
-        LocalDateTime[] matches = new LocalDateTime[values.size()];
+        MonthDay[] matches = new MonthDay[values.size()];
         int count = 0;
         int inspected = 0;
         if (!sorted) {
             // Невпорядковані дані: перевіряємо кожне входження.
-            for (LocalDateTime value : values) {
+            for (MonthDay value : values) {
                 inspected++;
-                if (!value.isBefore(lower) && !value.isAfter(upper)) matches[count++] = value;
+                if (value.getMonthValue() == month) matches[count++] = value;
             }
         } else {
             // Етап 1. Бінарним пошуком знаходимо перший елемент, не менший за нижню межу.
             // Список упорядкований, тому спочатку йдуть елементи, менші за lower, а після них решта.
             // Шукаємо індекс, де закінчується перша частина, і з кожним кроком
             // удвічі звужуємо проміжок [low; high), у якому цей індекс може бути.
-            // Доступ get(mid) швидкий (O(1)) лише для ArrayList; для LinkedList він повільний.
+            // Доступ get(mid) швидкий (O(1)) лише для Vector; для LinkedList він повільний.
             int low = 0;
             int high = values.size();
             while (low < high) {
@@ -321,9 +323,9 @@ public class BasicDataOperationsUsingList {
 
             // Етап 2. Від нижньої межі йдемо вправо до першого елемента, більшого за верхню межу.
             // Усі елементи до нього вже >= lower, тому окремо перевіряти нижню межу не треба.
-            java.util.ListIterator<LocalDateTime> cursor0 = values.listIterator(low);
+            java.util.ListIterator<MonthDay> cursor0 = values.listIterator(low);
             while (cursor0.hasNext()) {
-                LocalDateTime value = cursor0.next();
+                MonthDay value = cursor0.next();
                 inspected++;
                 // далі всі елементи ще більші, тож решту списку можна не переглядати
                 if (value.isAfter(upper)) break;

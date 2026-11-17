@@ -1,49 +1,49 @@
-import java.time.LocalDateTime;
+import java.time.MonthDay;
 import java.util.Queue;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.PriorityQueue;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
- * Клас BasicDataOperationsUsingQueue реалізує роботу з колекціями типу Queue для LocalDateTime.
+ * Клас BasicDataOperationsUsingQueue реалізує роботу з колекціями типу Queue для MonthDay.
  *
  * <p>Основні функції класу:</p>
  * <ul>
  *   <li>{@link #runDataProcessing()} - Запускає комплекс операцій з даними.</li>
- *   <li>{@link #findInQueue()} - Пошук значення в черзі LocalDateTime.</li>
+ *   <li>{@link #findInQueue()} - Пошук значення в черзі MonthDay.</li>
  *   <li>{@link #locateMinMaxInQueue()} - Знаходить граничні значення в черзі.</li>
  *   <li>{@link #performQueueOperations()} - Виконує операції peek і poll з чергою.</li>
  * </ul>
  *
  */
 public class BasicDataOperationsUsingQueue {
-    private LocalDateTime dateTimeValueToSearch;
-    private Queue<LocalDateTime> dateTimeQueue;
+    private MonthDay dateTimeValueToSearch;
+    private Queue<MonthDay> dateTimeQueue;
 
     /**
      * Конструктор, який iнiцiалiзує об'єкт з готовими даними.
      *
      * @param dateTimeValueToSearch Значення для пошуку
-     * @param dateTimeArray Масив LocalDateTime
+     * @param dateTimeArray Масив MonthDay
      */
-    BasicDataOperationsUsingQueue(LocalDateTime dateTimeValueToSearch, LocalDateTime[] dateTimeArray) {
+    BasicDataOperationsUsingQueue(MonthDay dateTimeValueToSearch, MonthDay[] dateTimeArray) {
         this.dateTimeValueToSearch = dateTimeValueToSearch;
-        this.dateTimeQueue = new PriorityQueue<>(Arrays.asList(dateTimeArray));
+        this.dateTimeQueue = new ConcurrentLinkedQueue<>(Arrays.asList(dateTimeArray));
     }
 
     /**
      * Запускає комплексну обробку даних з використанням черги.
      *
-     * Метод виконує пошук і визначення граничних значень у черзі LocalDateTime,
+     * Метод виконує пошук і визначення граничних значень у черзі MonthDay,
      * а потім операції peek і poll.
      */
     public void runDataProcessing() {
         findInQueue();
         locateMinMaxInQueue();
 
-        // зберігаємо до файлу відсортовані значення з PriorityQueue (з повторами);
+        // зберігаємо до файлу відсортовані значення з ConcurrentLinkedQueue (з повторами);
         // порядок обходу черги не є відсортованим, тому сортуємо копію її вмісту
-        LocalDateTime[] sortedQueueValues = dateTimeQueue.toArray(new LocalDateTime[0]);
+        MonthDay[] sortedQueueValues = dateTimeQueue.toArray(new MonthDay[0]);
         Arrays.sort(sortedQueueValues);
         DataFileHandler.writeArrayToFile(sortedQueueValues, BasicDataOperations.SORTED_FILE_PREFIX + ".queue.data");
 
@@ -56,11 +56,11 @@ public class BasicDataOperationsUsingQueue {
      */
     private void findInQueue() {
         // натозву операції будуємо до заміру, щоб склеювання рядка не потрапило у вимір
-        String operationName = "пошук елемента '" + dateTimeValueToSearch + "' в PriorityQueue<LocalDateTime>";
+        String operationName = "пошук елемента '" + dateTimeValueToSearch + "' в ConcurrentLinkedQueue<MonthDay>";
         // вимірюємо час пошуку в черзі
         long timeStart = System.nanoTime();
 
-        // PriorityQueue зберігає елементи як бінарну купу в масиві: кожен батьківський елемент
+        // ConcurrentLinkedQueue зберігає елементи як бінарну купу в масиві: кожен батьківський елемент
         // не більший за своїх нащадків, але між «сусідніми» гілками порядку немає.
         // Тому бінарний пошук неможливий, і contains() перебирає внутрішній масив від початку
         // й порівнює кожен елемент через equals(), доки не знайде збіг. Це лінійний пошук, O(n).
@@ -76,7 +76,7 @@ public class BasicDataOperationsUsingQueue {
     }
 
     /**
-     * Визначає найменше та найбільше значення в черзі LocalDateTime.
+     * Визначає найменше та найбільше значення в черзі MonthDay.
      */
     private void locateMinMaxInQueue() {
         if (dateTimeQueue == null || dateTimeQueue.isEmpty()) {
@@ -92,17 +92,17 @@ public class BasicDataOperationsUsingQueue {
         // Найменший елемент купи завжди лежить у її корені, тож його можна було б отримати
         // через peek() за O(1). Найбільший може бути в будь-якому листку купи, тому
         // для максимуму без повного перегляду не обійтися.
-        LocalDateTime minValue = Collections.min(dateTimeQueue);
-        LocalDateTime maxValue = Collections.max(dateTimeQueue);
+        MonthDay minValue = Collections.min(dateTimeQueue);
+        MonthDay maxValue = Collections.max(dateTimeQueue);
 
-        PerformanceTracker.displayOperationTime(timeStart, "визначення мiнiмальної i максимальної дати в PriorityQueue<LocalDateTime>");
+        PerformanceTracker.displayOperationTime(timeStart, "визначення мiнiмальної i максимальної дати в ConcurrentLinkedQueue<MonthDay>");
 
         System.out.println("Найменше значення в Queue: " + minValue);
         System.out.println("Найбільше значення в Queue: " + maxValue);
     }
 
     /**
-     * Виконує операції peek і poll з чергою LocalDateTime.
+     * Виконує операції peek і poll з чергою MonthDay.
      */
     private void performQueueOperations() {
         if (dateTimeQueue == null || dateTimeQueue.isEmpty()) {
@@ -111,7 +111,7 @@ public class BasicDataOperationsUsingQueue {
         }
 
         // peek() повертає корінь купи, тобто найменшу дату, не видаляючи її; O(1).
-        LocalDateTime headElement = dateTimeQueue.peek();
+        MonthDay headElement = dateTimeQueue.peek();
         System.out.println("Головний елемент черги (peek): " + headElement);
 
         // poll() видаляє корінь: на його місце стає останній елемент купи і «просідає» вниз,

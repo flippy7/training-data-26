@@ -1,12 +1,10 @@
-import java.util.AbstractMap;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 /**
  * Клас BasicDataOperationsUsingMap реалізує операції з колекціями типу Map для зберігання пар ключ-значення.
@@ -16,7 +14,7 @@ import java.util.TreeMap;
  * <p>Операції, які виконуються для кожного типу Map:</p>
  * <ul>
  *   <li>пошук за ключем;</li>
- *   <li>пошук за значенням (сортування списку пар + binarySearch);</li>
+ *   <li>пошук за значенням через filter(), findFirst() та Optional;</li>
  *   <li>виведення пар ключ-значення на консоль до і після сортування;</li>
  *   <li>сортування за ключами;</li>
  *   <li>визначення найменшого й найбільшого ключа;</li>
@@ -31,12 +29,6 @@ public class BasicDataOperationsUsingMap {
 
     private static final String VALUE_TO_SEARCH_AND_DELETE = "Софіївка";
     private static final String VALUE_TO_ADD = "Качанівка";
-
-    /**
-     * Компаратор для сортування Map.Entry за значеннями String (парком).
-     * Використовує природний порядок рядків - String.compareTo().
-     */
-    private static final Comparator<Map.Entry<Maple, String>> CUSTOM_COMPARATOR = Map.Entry.comparingByValue();
 
     private LinkedHashMap<Maple, String> linkedHashMap;
     private TreeMap<Maple, String> treeMap;
@@ -80,7 +72,7 @@ public class BasicDataOperationsUsingMap {
          * <p>Метод використовується:</p>
          * <ul>
          *   <li>TreeMap - для автоматичного впорядкування ключів;</li>
-         *   <li>Collections.sort() - для сортування списку ключів.</li>
+         *   <li>Stream.sorted() - для сортування потоку пар за ключами.</li>
          * </ul>
          *
          * <p>Метод узгоджений з equals(): compareTo() повертає 0 тоді й лише тоді,
@@ -182,9 +174,8 @@ public class BasicDataOperationsUsingMap {
         System.out.println("\n=== Пари ключ-значення в LinkedHashMap ===");
         long timeStart = System.nanoTime();
 
-        for (Map.Entry<Maple, String> entry : linkedHashMap.entrySet()) {
-            System.out.println("  " + entry.getKey() + " -> " + entry.getValue());
-        }
+        linkedHashMap.entrySet().forEach(entry ->
+                System.out.println("  " + entry.getKey() + " -> " + entry.getValue()));
 
         PerformanceTracker.displayOperationTime(timeStart, "виведення пар ключ-значення в LinkedHashMap");
     }
@@ -198,18 +189,14 @@ public class BasicDataOperationsUsingMap {
 
         long timeStart = System.nanoTime();
 
-        // Створюємо список ключів і сортуємо за природним порядком Maple
-        List<Maple> sortedKeys = new ArrayList<>(linkedHashMap.keySet());
-        Collections.sort(sortedKeys);
-
-        // Створюємо нову LinkedHashMap і додаємо пари у порядку відсортованих ключів
-        LinkedHashMap<Maple, String> sortedLinkedHashMap = new LinkedHashMap<>();
-        for (Maple key : sortedKeys) {
-            sortedLinkedHashMap.put(key, linkedHashMap.get(key));
-        }
-
-        // Перезаписуємо оригінальну linkedHashMap
-        linkedHashMap = sortedLinkedHashMap;
+        // LinkedHashMap зберігає порядок вставки відсортованих пар.
+        linkedHashMap = linkedHashMap.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        Map.Entry::getValue,
+                        (first, second) -> first,
+                        LinkedHashMap::new));
         linkedHashMapSorted = true;
 
         PerformanceTracker.displayOperationTime(timeStart, "сортування LinkedHashMap за ключами");
@@ -236,33 +223,24 @@ public class BasicDataOperationsUsingMap {
 
     /**
      * Здійснює пошук елемента за значенням в LinkedHashMap.
-     * Сортує список Map.Entry за значеннями та використовує бінарний пошук.
+     * Відбирає пари за значенням і повертає першу в порядку обходу Map.
      */
     void findByValueInLinkedHashMap() {
         long timeStart = System.nanoTime();
-
-        // Створюємо список пар та сортуємо його за значеннями
-        List<Map.Entry<Maple, String>> entries = new ArrayList<>(linkedHashMap.entrySet());
-        Collections.sort(entries, CUSTOM_COMPARATOR);
-
-        // Тимчасова пара для пошуку: ключ не потрібен, порівнюється лише значення
-        Map.Entry<Maple, String> searchEntry = new AbstractMap.SimpleEntry<>(null, VALUE_TO_SEARCH_AND_DELETE);
-
-        int position = Collections.binarySearch(entries, searchEntry, CUSTOM_COMPARATOR);
-
-        PerformanceTracker.displayOperationTime(timeStart, "бінарний пошук за значенням в LinkedHashMap");
-
-        if (position >= 0) {
-            Map.Entry<Maple, String> foundEntry = entries.get(position);
-            System.out.println("Парк '" + VALUE_TO_SEARCH_AND_DELETE + "' знайдено. Клен: " + foundEntry.getKey());
-        } else {
-            System.out.println("Парк '" + VALUE_TO_SEARCH_AND_DELETE + "' відсутнє в LinkedHashMap.");
-        }
+        Optional<Map.Entry<Maple, String>> foundEntry = linkedHashMap.entrySet().stream()
+                .filter(entry -> VALUE_TO_SEARCH_AND_DELETE.equals(entry.getValue()))
+                .findFirst();
+        PerformanceTracker.displayOperationTime(timeStart, "пошук за значенням в LinkedHashMap");
+        foundEntry.ifPresentOrElse(
+                entry -> System.out.println("Парк '" + VALUE_TO_SEARCH_AND_DELETE
+                        + "' знайдено. Клен: " + entry.getKey()),
+                () -> System.out.println("Парк '" + VALUE_TO_SEARCH_AND_DELETE
+                        + "' відсутнє в LinkedHashMap."));
     }
 
     /**
      * Визначає найменший і найбільший ключі в LinkedHashMap.
-     * До сортування використовує перебір ключів через Collections.min/max - O(n).
+     * До сортування використовує min()/max() потоку ключів - O(n).
      * Після сортування бере перший і останній записи через firstEntry/lastEntry - O(1).
      */
     void findMinMaxKeyInLinkedHashMap() {
@@ -280,8 +258,8 @@ public class BasicDataOperationsUsingMap {
             minKey = linkedHashMap.firstEntry().getKey();
             maxKey = linkedHashMap.lastEntry().getKey();
         } else {
-            minKey = Collections.min(linkedHashMap.keySet());
-            maxKey = Collections.max(linkedHashMap.keySet());
+            minKey = linkedHashMap.keySet().stream().min(Maple::compareTo).orElseThrow();
+            maxKey = linkedHashMap.keySet().stream().max(Maple::compareTo).orElseThrow();
         }
 
         PerformanceTracker.displayOperationTime(timeStart, "визначення найменшого й найбільшого ключа в LinkedHashMap");
@@ -325,20 +303,13 @@ public class BasicDataOperationsUsingMap {
      */
     void removeByValueFromLinkedHashMap() {
         long timeStart = System.nanoTime();
-
-        List<Maple> keysToRemove = new ArrayList<>();
-        for (Map.Entry<Maple, String> entry : linkedHashMap.entrySet()) {
-            if (VALUE_TO_SEARCH_AND_DELETE.equals(entry.getValue())) {
-                keysToRemove.add(entry.getKey());
-            }
-        }
-
-        for (Maple key : keysToRemove) {
-            linkedHashMap.remove(key);
-        }
-
+        // Завершуємо обхід потоку перед зміною Map.
+        List<Maple> keysToRemove = linkedHashMap.entrySet().stream()
+                .filter(entry -> VALUE_TO_SEARCH_AND_DELETE.equals(entry.getValue()))
+                .map(Map.Entry::getKey)
+                .toList();
+        keysToRemove.forEach(linkedHashMap::remove);
         PerformanceTracker.displayOperationTime(timeStart, "видалення за значенням з LinkedHashMap");
-
         System.out.println("Видалено " + keysToRemove.size() + " записів з парком '" + VALUE_TO_SEARCH_AND_DELETE + "'");
     }
 
@@ -352,9 +323,8 @@ public class BasicDataOperationsUsingMap {
         System.out.println("\n=== Пари ключ-значення в TreeMap ===");
         long timeStart = System.nanoTime();
 
-        for (Map.Entry<Maple, String> entry : treeMap.entrySet()) {
-            System.out.println("  " + entry.getKey() + " -> " + entry.getValue());
-        }
+        treeMap.entrySet().forEach(entry ->
+                System.out.println("  " + entry.getKey() + " -> " + entry.getValue()));
 
         PerformanceTracker.displayOperationTime(timeStart, "виведення пар ключ-значення в TreeMap");
     }
@@ -380,26 +350,19 @@ public class BasicDataOperationsUsingMap {
 
     /**
      * Здійснює пошук елемента за значенням в TreeMap.
-     * Сортує список Map.Entry за значеннями та використовує бінарний пошук.
+     * Відбирає пари за значенням і повертає першу в порядку ключів.
      */
     void findByValueInTreeMap() {
         long timeStart = System.nanoTime();
-
-        List<Map.Entry<Maple, String>> entries = new ArrayList<>(treeMap.entrySet());
-        Collections.sort(entries, CUSTOM_COMPARATOR);
-
-        Map.Entry<Maple, String> searchEntry = new AbstractMap.SimpleEntry<>(null, VALUE_TO_SEARCH_AND_DELETE);
-
-        int position = Collections.binarySearch(entries, searchEntry, CUSTOM_COMPARATOR);
-
-        PerformanceTracker.displayOperationTime(timeStart, "бінарний пошук за значенням в TreeMap");
-
-        if (position >= 0) {
-            Map.Entry<Maple, String> foundEntry = entries.get(position);
-            System.out.println("Парк '" + VALUE_TO_SEARCH_AND_DELETE + "' знайдено. Клен: " + foundEntry.getKey());
-        } else {
-            System.out.println("Парк '" + VALUE_TO_SEARCH_AND_DELETE + "' відсутнє в TreeMap.");
-        }
+        Optional<Map.Entry<Maple, String>> foundEntry = treeMap.entrySet().stream()
+                .filter(entry -> VALUE_TO_SEARCH_AND_DELETE.equals(entry.getValue()))
+                .findFirst();
+        PerformanceTracker.displayOperationTime(timeStart, "пошук за значенням в TreeMap");
+        foundEntry.ifPresentOrElse(
+                entry -> System.out.println("Парк '" + VALUE_TO_SEARCH_AND_DELETE
+                        + "' знайдено. Клен: " + entry.getKey()),
+                () -> System.out.println("Парк '" + VALUE_TO_SEARCH_AND_DELETE
+                        + "' відсутнє в TreeMap."));
     }
 
     /**
@@ -458,20 +421,13 @@ public class BasicDataOperationsUsingMap {
      */
     void removeByValueFromTreeMap() {
         long timeStart = System.nanoTime();
-
-        List<Maple> keysToRemove = new ArrayList<>();
-        for (Map.Entry<Maple, String> entry : treeMap.entrySet()) {
-            if (VALUE_TO_SEARCH_AND_DELETE.equals(entry.getValue())) {
-                keysToRemove.add(entry.getKey());
-            }
-        }
-
-        for (Maple key : keysToRemove) {
-            treeMap.remove(key);
-        }
-
+        // Завершуємо обхід потоку перед зміною Map.
+        List<Maple> keysToRemove = treeMap.entrySet().stream()
+                .filter(entry -> VALUE_TO_SEARCH_AND_DELETE.equals(entry.getValue()))
+                .map(Map.Entry::getKey)
+                .toList();
+        keysToRemove.forEach(treeMap::remove);
         PerformanceTracker.displayOperationTime(timeStart, "видалення за значенням з TreeMap");
-
         System.out.println("Видалено " + keysToRemove.size() + " записів з парком '" + VALUE_TO_SEARCH_AND_DELETE + "'");
     }
 

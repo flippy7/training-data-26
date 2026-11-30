@@ -1,7 +1,6 @@
 import java.time.MonthDay;
 import java.util.Queue;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
@@ -43,8 +42,9 @@ public class BasicDataOperationsUsingQueue {
 
         // зберігаємо до файлу відсортовані значення з ConcurrentLinkedQueue (з повторами);
         // порядок обходу черги не є відсортованим, тому сортуємо копію її вмісту
-        MonthDay[] sortedQueueValues = dateTimeQueue.toArray(new MonthDay[0]);
-        Arrays.sort(sortedQueueValues);
+        MonthDay[] sortedQueueValues = dateTimeQueue.stream()
+                .sorted()
+                .toArray(MonthDay[]::new);
         DataFileHandler.writeArrayToFile(sortedQueueValues, BasicDataOperations.SORTED_FILE_PREFIX + ".queue.data");
 
         // Вилучення виконуємо після пошуку і запису файлу, щоб вони працювали з повним складом черги.
@@ -55,16 +55,14 @@ public class BasicDataOperationsUsingQueue {
      * Здійснює пошук конкретного значення в черзі дати та часу.
      */
     private void findInQueue() {
-        // натозву операції будуємо до заміру, щоб склеювання рядка не потрапило у вимір
+        // назву операції будуємо до заміру, щоб склеювання рядка не потрапило у вимір
         String operationName = "пошук елемента '" + dateTimeValueToSearch + "' в ConcurrentLinkedQueue<MonthDay>";
         // вимірюємо час пошуку в черзі
         long timeStart = System.nanoTime();
 
-        // ConcurrentLinkedQueue зберігає елементи як бінарну купу в масиві: кожен батьківський елемент
-        // не більший за своїх нащадків, але між «сусідніми» гілками порядку немає.
-        // Тому бінарний пошук неможливий, і contains() перебирає внутрішній масив від початку
-        // й порівнює кожен елемент через equals(), доки не знайде збіг. Це лінійний пошук, O(n).
-        boolean elementExists = this.dateTimeQueue.contains(dateTimeValueToSearch);
+        // ConcurrentLinkedQueue зберігає порядок FIFO. Потік шукає перший збіг за O(n).
+        boolean elementExists = dateTimeQueue.stream()
+                .anyMatch(value -> value.equals(dateTimeValueToSearch));
 
         PerformanceTracker.displayOperationTime(timeStart, operationName);
 
@@ -87,13 +85,9 @@ public class BasicDataOperationsUsingQueue {
         // відстежуємо час пошуку граничних значень
         long timeStart = System.nanoTime();
 
-        // Collections.min() і Collections.max() обходять усі елементи черги ітератором
-        // і порівнюють їх через compareTo(), тому кожен виклик займає O(n).
-        // Найменший елемент купи завжди лежить у її корені, тож його можна було б отримати
-        // через peek() за O(1). Найбільший може бути в будь-якому листку купи, тому
-        // для максимуму без повного перегляду не обійтися.
-        MonthDay minValue = Collections.min(dateTimeQueue);
-        MonthDay maxValue = Collections.max(dateTimeQueue);
+        // Черга не відсортована за датами: min() і max() переглядають усі значення.
+        MonthDay minValue = dateTimeQueue.stream().min(MonthDay::compareTo).orElseThrow();
+        MonthDay maxValue = dateTimeQueue.stream().max(MonthDay::compareTo).orElseThrow();
 
         PerformanceTracker.displayOperationTime(timeStart, "визначення мiнiмальної i максимальної дати в ConcurrentLinkedQueue<MonthDay>");
 
@@ -110,12 +104,11 @@ public class BasicDataOperationsUsingQueue {
             return;
         }
 
-        // peek() повертає корінь купи, тобто найменшу дату, не видаляючи її; O(1).
+        // peek() повертає перший елемент FIFO-черги без видалення.
         MonthDay headElement = dateTimeQueue.peek();
         System.out.println("Головний елемент черги (peek): " + headElement);
 
-        // poll() видаляє корінь: на його місце стає останній елемент купи і «просідає» вниз,
-        // доки не відновиться порядок купи; O(log n). Новим коренем стає наступна найменша дата.
+        // poll() видаляє перший елемент FIFO-черги; наступний стає головним.
         headElement = dateTimeQueue.poll();
         System.out.println("Видалений елемент черги (poll): " + headElement);
 

@@ -1,6 +1,5 @@
 import java.time.MonthDay;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
@@ -43,8 +42,9 @@ public class BasicDataOperationsUsingSet {
         analyzeDuplicates();
 
         // зберігаємо до файлу відсортовані унікальні значення з LinkedHashSet (без повторів)
-        MonthDay[] sortedSetValues = dateTimeSet.toArray(new MonthDay[0]);
-        Arrays.sort(sortedSetValues);
+        MonthDay[] sortedSetValues = dateTimeSet.stream()
+                .sorted()
+                .toArray(MonthDay[]::new);
         DataFileHandler.writeArrayToFile(sortedSetValues, BasicDataOperations.SORTED_FILE_PREFIX + ".set.data");
     }
 
@@ -56,11 +56,9 @@ public class BasicDataOperationsUsingSet {
         String operationName = "пошук елемента '" + dateTimeValueToSearch + "' в LinkedHashSet<MonthDay>";
         long timeStart = System.nanoTime();
 
-        // LinkedHashSet не перебирає елементи. contains() обчислює hashCode() шуканої дати,
-        // за ним одразу визначає «кошик» (bucket) внутрішньої хеш-таблиці і через equals()
-        // порівнює лише ті кілька елементів, що потрапили в цей кошик.
-        // У середньому це O(1) незалежно від кількості елементів.
-        boolean elementExists = this.dateTimeSet.contains(dateTimeValueToSearch);
+        // Потік перебирає значення до першого збігу; у найгіршому випадку O(n).
+        boolean elementExists = dateTimeSet.stream()
+                .anyMatch(value -> value.equals(dateTimeValueToSearch));
 
         PerformanceTracker.displayOperationTime(timeStart, operationName);
 
@@ -82,11 +80,9 @@ public class BasicDataOperationsUsingSet {
 
         long timeStart = System.nanoTime();
 
-        // LinkedHashSet розкладає елементи за хеш-кодами, а не за порядком дат, тому найменша
-        // і найбільша дати можуть лежати будь-де. Collections.min() і Collections.max()
-        // обходять усю множину ітератором і порівнюють елементи через compareTo(); кожен виклик O(n).
-        MonthDay minValue = Collections.min(dateTimeSet);
-        MonthDay maxValue = Collections.max(dateTimeSet);
+        // Порядок вставки не є порядком дат, тому кожен потік обходить усю множину.
+        MonthDay minValue = dateTimeSet.stream().min(MonthDay::compareTo).orElseThrow();
+        MonthDay maxValue = dateTimeSet.stream().max(MonthDay::compareTo).orElseThrow();
 
         PerformanceTracker.displayOperationTime(timeStart, "визначення мiнiмальної i максимальної дати в LinkedHashSet<MonthDay>");
 

@@ -4,7 +4,8 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.time.MonthDay;
-// import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
+import java.util.stream.Collectors;
 
 /**
  * Клас DataFileHandler управляє роботою з файлами даних MonthDay.
@@ -17,28 +18,16 @@ public class DataFileHandler {
      * @return Масив об'єктів MonthDay.
      */
     public static MonthDay[] loadArrayFromFile(String filePath) {
-        // DateTimeFormatter timeFormatter = DateTimeFormatter.ISO_DATE_TIME;
-        MonthDay[] temporaryArray = new MonthDay[1000];
-        int currentIndex = 0;
-
         try (BufferedReader fileReader = new BufferedReader(new FileReader(filePath))) {
-            String currentLine;
-            while ((currentLine = fileReader.readLine()) != null) {
-                // Видаляємо можливі невидимі символи та BOM
-                currentLine = currentLine.trim().replaceAll("^\\uFEFF", "");
-                if (!currentLine.isEmpty()) {
-                    MonthDay parsedDateTime = MonthDay.parse(currentLine);
-                    temporaryArray[currentIndex++] = parsedDateTime;
-                }
-            }
+            return fileReader.lines()
+                    // Видаляємо пробіли на краях рядка та початковий BOM.
+                    .map(line -> line.trim().replaceAll("^\\uFEFF", ""))
+                    .filter(line -> !line.isEmpty())
+                    .map(MonthDay::parse)
+                    .toArray(MonthDay[]::new);
         } catch (IOException ioException) {
             throw new java.io.UncheckedIOException("Не вдалося прочитати " + filePath, ioException);
         }
-
-        MonthDay[] resultArray = new MonthDay[currentIndex];
-        System.arraycopy(temporaryArray, 0, resultArray, 0, currentIndex);
-
-        return resultArray;
     }
 
     /**
@@ -49,8 +38,11 @@ public class DataFileHandler {
      */
     public static void writeArrayToFile(MonthDay[] dateTimeArray, String filePath) {
         try (BufferedWriter fileWriter = new BufferedWriter(new FileWriter(filePath))) {
-            for (MonthDay dateTimeElement : dateTimeArray) {
-                fileWriter.write(dateTimeElement.toString());
+            String content = Arrays.stream(dateTimeArray)
+                    .map(MonthDay::toString)
+                    .collect(Collectors.joining(System.lineSeparator()));
+            fileWriter.write(content);
+            if (dateTimeArray.length > 0) {
                 fileWriter.newLine();
             }
         } catch (IOException ioException) {

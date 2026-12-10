@@ -60,10 +60,7 @@ public class BasicDataOperationsUsingQueue {
         // вимірюємо час пошуку в черзі
         long timeStart = System.nanoTime();
 
-        // ConcurrentLinkedQueue зберігає елементи як бінарну купу в масиві: кожен батьківський елемент
-        // не більший за своїх нащадків, але між «сусідніми» гілками порядку немає.
-        // Тому бінарний пошук неможливий, і contains() перебирає внутрішній масив від початку
-        // й порівнює кожен елемент через equals(), доки не знайде збіг. Це лінійний пошук, O(n).
+        // contains() переглядає елементи FIFO-черги до першого збігу, O(n).
         boolean elementExists = this.dateTimeQueue.contains(dateTimeValueToSearch);
 
         PerformanceTracker.displayOperationTime(timeStart, operationName);
@@ -89,9 +86,6 @@ public class BasicDataOperationsUsingQueue {
 
         // Collections.min() і Collections.max() обходять усі елементи черги ітератором
         // і порівнюють їх через compareTo(), тому кожен виклик займає O(n).
-        // Найменший елемент купи завжди лежить у її корені, тож його можна було б отримати
-        // через peek() за O(1). Найбільший може бути в будь-якому листку купи, тому
-        // для максимуму без повного перегляду не обійтися.
         MonthDay minValue = Collections.min(dateTimeQueue);
         MonthDay maxValue = Collections.max(dateTimeQueue);
 
@@ -110,16 +104,20 @@ public class BasicDataOperationsUsingQueue {
             return;
         }
 
-        // peek() повертає корінь купи, тобто найменшу дату, не видаляючи її; O(1).
+        // ConcurrentLinkedQueue працює за FIFO: голова є найраніше доданим елементом.
+        long timeStart = System.nanoTime();
         MonthDay headElement = dateTimeQueue.peek();
+        PerformanceTracker.displayOperationTime(timeStart, "перегляд голови ConcurrentLinkedQueue (peek)");
         System.out.println("Головний елемент черги (peek): " + headElement);
 
-        // poll() видаляє корінь: на його місце стає останній елемент купи і «просідає» вниз,
-        // доки не відновиться порядок купи; O(log n). Новим коренем стає наступна найменша дата.
+        timeStart = System.nanoTime();
         headElement = dateTimeQueue.poll();
+        PerformanceTracker.displayOperationTime(timeStart, "вилучення голови ConcurrentLinkedQueue (poll)");
         System.out.println("Видалений елемент черги (poll): " + headElement);
 
+        timeStart = System.nanoTime();
         headElement = dateTimeQueue.peek();
+        PerformanceTracker.displayOperationTime(timeStart, "перегляд нової голови ConcurrentLinkedQueue (peek)");
         System.out.println("Новий головний елемент черги: " + headElement);
     }
 }

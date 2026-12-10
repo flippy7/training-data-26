@@ -6,6 +6,8 @@ public class BasicDataOperations {
     static final String PATH_TO_DATA_FILE = "list/MonthDay.data";
     static final String SORTED_FILE_PREFIX = "list/MonthDay.sorted";
 
+    static final String SELECTION_FILE_PREFIX = "list/MonthDay.selection";
+
     public static void main(String[] args) {
         if (args.length != 2 && args.length != 3) { // дата для пошуку та номер місяця
             System.err.println("Використання: java BasicDataOperations <значення> <місяць> [файл-даних]");

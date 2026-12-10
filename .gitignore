@@ -7,3 +7,8 @@
 Thumbs.db
 .idea/
 *.iml
+
+# Результати запуску індивідуального завдання
+/list/MonthDay.selection.*.data
+/list/MonthDay.sorted.*.data
+/log.txt

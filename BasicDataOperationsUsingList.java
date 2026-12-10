@@ -1,4 +1,6 @@
 import java.time.MonthDay;
+import java.time.Month;
+import java.util.ArrayList;
 import java.util.Vector;
 import java.util.Arrays;
 import java.util.Collections;
@@ -228,116 +230,85 @@ public class BasicDataOperationsUsingList {
     }
 
     // BEGIN CONDITION
-    /** вибірка даних; sorted=true лише для даних, упорядкованих за зростанням. */
+    /** У відсортованому масиві дати одного місяця утворюють суцільний проміжок. */
     public int analyzeCondition(MonthDay[] values, boolean sorted, int month) {
         MonthDay lower = MonthDay.of(month, 1);
-        MonthDay upper = MonthDay.of(month, java.time.Month.of(month).length(true));
-        String conditionDescription = "дати місяця " + month;
-        String phase = sorted ? "після сортування" : "до сортування";
-        System.out.println("Масив: вибірка даних " + phase + ". Умова: " + conditionDescription);
-        // назву операції будуємо до заміру, щоб склеювання рядка не потрапило у вимір
-        String operationName = "вибірка даних: масив MonthDay[], " + phase + ", умова: " + conditionDescription;
-        long timeStart = System.nanoTime();
-        MonthDay[] matches = new MonthDay[values.length];
-        int count = 0;
-        int inspected = 0;
-        if (!sorted) {
-            // Невпорядковані дані: перевіряємо кожне входження.
-            for (MonthDay value : values) {
-                inspected++;
-                if (value.getMonthValue() == month) matches[count++] = value;
-            }
-        } else {
-            // Етап 1. Бінарним пошуком знаходимо перший елемент, не менший за нижню межу.
-            // Масив упорядкований, тому спочатку йдуть елементи, менші за lower, а після них решта.
-            // Шукаємо індекс, де закінчується перша частина, і з кожним кроком
-            // удвічі звужуємо проміжок [low; high), у якому цей індекс може бути.
-            int low = 0;
-            int high = values.length;
-            while (low < high) {
-                // середина проміжку; зсув >>> 1 ділить на 2 без переповнення int
-                int mid = (low + high) >>> 1;
-                inspected++;
-                // values[mid] < lower: шуканий індекс лежить правіше mid, тож відкидаємо ліву половину разом із mid;
-                // інакше values[mid] може бути шуканим, тож лишаємо mid і відкидаємо праву половину
-                if (values[mid].isBefore(lower)) low = mid + 1; else high = mid;
-            }
-            // Тепер low == high: це перший елемент >= lower (або values.length, якщо таких немає).
-            // Знадобилось близько log2(n) порівнянь замість перегляду всіх менших елементів.
+        MonthDay upper = MonthDay.of(month, Month.of(month).maxLength());
+        String operation = selectionOperation("масив MonthDay[]", sorted, month);
 
-            // Етап 2. Від нижньої межі йдемо вправо до першого елемента, більшого за верхню межу.
-            // Усі елементи до нього вже >= lower, тому окремо перевіряти нижню межу не треба.
-            for (int i = low; i < values.length; i++) {
-                MonthDay value = values[i];
-                inspected++;
-                // далі всі елементи ще більші, тож решту масиву можна не переглядати
-                if (value.isAfter(upper)) break;
-                matches[count++] = value;
+        if (sorted) {
+            long timeStart = System.nanoTime();
+            int from = Arrays.binarySearch(values, lower);
+            int to = Arrays.binarySearch(values, upper);
+            boolean found = from >= 0 && to >= 0;
+            if (found) {
+                while (from > 0 && values[from - 1].compareTo(lower) == 0) from--;
+                while (to + 1 < values.length && values[to + 1].compareTo(upper) == 0) to++;
+                PerformanceTracker.displayOperationTime(timeStart, operation);
+                MonthDay[] matches = Arrays.copyOfRange(values, from, to + 1);
+                System.out.println("Межі вибірки знайдено методом Arrays.binarySearch()");
+                return saveSelection(matches, "array", true, month);
             }
         }
-        PerformanceTracker.displayOperationTime(timeStart, operationName);
-        // Друк результатів не входить у виміряний час пошуку.
-        System.out.println("Переглянуто елементів: " + inspected);
-        for (int i = 0; i < count; i++) System.out.println(matches[i]);
-        System.out.println("У масиві знайдено " + count + " входжень (повтори враховано). Умова: " + conditionDescription + ".");
-        return count;
+
+        // Якщо межі відсутні або дані ще не відсортовані, перевіряємо всі дати.
+        MonthDay[] buffer = new MonthDay[values.length];
+        int count = 0;
+        long timeStart = System.nanoTime();
+        for (MonthDay value : values) {
+            if (value.getMonthValue() == month) buffer[count++] = value;
+        }
+        PerformanceTracker.displayOperationTime(timeStart, operation);
+        MonthDay[] matches = Arrays.copyOf(buffer, count);
+        System.out.println("Переглянуто елементів: " + values.length);
+        return saveSelection(matches, "array", sorted, month);
     }
 
-    /** вибірка даних; sorted=true лише для даних, упорядкованих за зростанням. */
+    /** Відсортований Vector дозволяє шукати межі за індексами. */
     public int analyzeCondition(List<MonthDay> values, boolean sorted, int month) {
         MonthDay lower = MonthDay.of(month, 1);
-        MonthDay upper = MonthDay.of(month, java.time.Month.of(month).length(true));
-        String conditionDescription = "дати місяця " + month;
-        String phase = sorted ? "після сортування" : "до сортування";
-        System.out.println("List: вибірка даних " + phase + ". Умова: " + conditionDescription);
-        // назву операції будуємо до заміру, щоб склеювання рядка не потрапило у вимір
-        String operationName = "вибірка даних: Vector<MonthDay>, " + phase + ", умова: " + conditionDescription;
-        long timeStart = System.nanoTime();
-        MonthDay[] matches = new MonthDay[values.size()];
-        int count = 0;
-        int inspected = 0;
-        if (!sorted) {
-            // Невпорядковані дані: перевіряємо кожне входження.
-            for (MonthDay value : values) {
-                inspected++;
-                if (value.getMonthValue() == month) matches[count++] = value;
-            }
-        } else {
-            // Етап 1. Бінарним пошуком знаходимо перший елемент, не менший за нижню межу.
-            // Список упорядкований, тому спочатку йдуть елементи, менші за lower, а після них решта.
-            // Шукаємо індекс, де закінчується перша частина, і з кожним кроком
-            // удвічі звужуємо проміжок [low; high), у якому цей індекс може бути.
-            // Доступ get(mid) швидкий (O(1)) лише для Vector; для LinkedList він повільний.
-            int low = 0;
-            int high = values.size();
-            while (low < high) {
-                // середина проміжку; зсув >>> 1 ділить на 2 без переповнення int
-                int mid = (low + high) >>> 1;
-                inspected++;
-                // values.get(mid) < lower: шуканий індекс лежить правіше mid, тож відкидаємо ліву половину разом із mid;
-                // інакше values.get(mid) може бути шуканим, тож лишаємо mid і відкидаємо праву половину
-                if (values.get(mid).isBefore(lower)) low = mid + 1; else high = mid;
-            }
-            // Тепер low == high: це перший елемент >= lower (або values.size(), якщо таких немає).
-            // Знадобилось близько log2(n) порівнянь замість перегляду всіх менших елементів.
+        MonthDay upper = MonthDay.of(month, Month.of(month).maxLength());
+        String operation = selectionOperation("Vector<MonthDay>", sorted, month);
+        List<MonthDay> matches;
 
-            // Етап 2. Від нижньої межі йдемо вправо до першого елемента, більшого за верхню межу.
-            // Усі елементи до нього вже >= lower, тому окремо перевіряти нижню межу не треба.
-            java.util.ListIterator<MonthDay> cursor0 = values.listIterator(low);
-            while (cursor0.hasNext()) {
-                MonthDay value = cursor0.next();
-                inspected++;
-                // далі всі елементи ще більші, тож решту списку можна не переглядати
-                if (value.isAfter(upper)) break;
-                matches[count++] = value;
+        if (sorted) {
+            long timeStart = System.nanoTime();
+            int from = Collections.binarySearch(values, lower);
+            int to = Collections.binarySearch(values, upper);
+            boolean found = from >= 0 && to >= 0;
+            if (found) {
+                while (from > 0 && values.get(from - 1).compareTo(lower) == 0) from--;
+                while (to + 1 < values.size() && values.get(to + 1).compareTo(upper) == 0) to++;
+                PerformanceTracker.displayOperationTime(timeStart, operation);
+                matches = new ArrayList<>(values.subList(from, to + 1));
+                System.out.println("Межі вибірки знайдено методом Collections.binarySearch()");
+                return saveSelection(matches.toArray(MonthDay[]::new), "list", true, month);
             }
         }
-        PerformanceTracker.displayOperationTime(timeStart, operationName);
-        // Друк результатів не входить у виміряний час пошуку.
-        System.out.println("Переглянуто елементів: " + inspected);
-        for (int i = 0; i < count; i++) System.out.println(matches[i]);
-        System.out.println("У List знайдено " + count + " входжень (повтори враховано). Умова: " + conditionDescription + ".");
-        return count;
+
+        matches = new ArrayList<>(values.size());
+        long timeStart = System.nanoTime();
+        for (MonthDay value : values) {
+            if (value.getMonthValue() == month) matches.add(value);
+        }
+        PerformanceTracker.displayOperationTime(timeStart, operation);
+        System.out.println("Переглянуто елементів: " + values.size());
+        return saveSelection(matches.toArray(MonthDay[]::new), "list", sorted, month);
+    }
+
+    private String selectionOperation(String structure, boolean sorted, int month) {
+        String phase = sorted ? "після сортування" : "до сортування";
+        return "вибірка даних: " + structure + ", " + phase + ", умова: дати місяця " + month;
+    }
+
+    private int saveSelection(MonthDay[] matches, String structure, boolean sorted, int month) {
+        String phase = sorted ? "after" : "before";
+        String filename = BasicDataOperations.SELECTION_FILE_PREFIX + "." + structure + "." + phase + ".data";
+        DataFileHandler.writeArrayToFile(matches, filename);
+        String location = structure.equals("array") ? "У масиві" : "У List";
+        System.out.println(location + " знайдено " + matches.length
+                + " входжень (повтори враховано). Умова: дати місяця " + month + ".");
+        return matches.length;
     }
     // END CONDITION
 }

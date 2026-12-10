@@ -4,6 +4,8 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.time.MonthDay;
+import java.util.ArrayList;
+import java.util.List;
 // import java.time.format.DateTimeFormatter;
 
 /**
@@ -17,9 +19,7 @@ public class DataFileHandler {
      * @return Масив об'єктів MonthDay.
      */
     public static MonthDay[] loadArrayFromFile(String filePath) {
-        // DateTimeFormatter timeFormatter = DateTimeFormatter.ISO_DATE_TIME;
-        MonthDay[] temporaryArray = new MonthDay[1000];
-        int currentIndex = 0;
+        List<MonthDay> values = new ArrayList<>();
 
         try (BufferedReader fileReader = new BufferedReader(new FileReader(filePath))) {
             String currentLine;
@@ -28,17 +28,14 @@ public class DataFileHandler {
                 currentLine = currentLine.trim().replaceAll("^\\uFEFF", "");
                 if (!currentLine.isEmpty()) {
                     MonthDay parsedDateTime = MonthDay.parse(currentLine);
-                    temporaryArray[currentIndex++] = parsedDateTime;
+                    values.add(parsedDateTime);
                 }
             }
         } catch (IOException ioException) {
             throw new java.io.UncheckedIOException("Не вдалося прочитати " + filePath, ioException);
         }
 
-        MonthDay[] resultArray = new MonthDay[currentIndex];
-        System.arraycopy(temporaryArray, 0, resultArray, 0, currentIndex);
-
-        return resultArray;
+        return values.toArray(MonthDay[]::new);
     }
 
     /**
